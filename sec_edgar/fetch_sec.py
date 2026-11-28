@@ -4,10 +4,12 @@ from pathlib import Path
 import pandas as pd
 from edgar import Company, search_filings, set_identity
 
+DEFAULT_IDENTITY = "abdullah.almuayli@gmail.com"
+
 
 def fetch_company_filings(
     ticker: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     years_10k: int = 5,
     include_latest_10q: bool = True,
     out_dir: str | Path = "filings",
@@ -37,7 +39,7 @@ def fetch_company_filings(
 
 def get_financial_statements(
     ticker: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     statement: str = "income",
     form: str = "10-K",
 ) -> pd.DataFrame:
@@ -59,7 +61,7 @@ def get_financial_statements(
 
 def get_insider_trades(
     ticker: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     limit: int = 10,
 ) -> pd.DataFrame:
     """Fetch recent Form 4 insider trading transactions as a DataFrame."""
@@ -78,7 +80,7 @@ def get_insider_trades(
 
 def get_proxy(
     ticker: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     out_dir: str | Path = "filings",
 ) -> Path | None:
     """Download the latest DEF 14A proxy statement as Markdown."""
@@ -95,7 +97,7 @@ def get_proxy(
 
 def get_8k_and_ex99(
     ticker: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     limit: int = 5,
     out_dir: str | Path = "filings",
 ) -> list[Path]:
@@ -126,7 +128,7 @@ def get_8k_and_ex99(
 
 def get_13f_holdings(
     ticker_or_cik: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
 ) -> pd.DataFrame:
     """Fetch the latest 13F-HR institutional holdings as a DataFrame."""
     set_identity(identity)
@@ -139,7 +141,7 @@ def get_13f_holdings(
 
 def search_sec_filings(
     query: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     forms: str | list[str] = "10-K",
     start_date: str | None = None,
     limit: int = 10,
@@ -165,7 +167,7 @@ def search_sec_filings(
 
 def list_footnotes(
     ticker: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     form: str = "10-K",
 ) -> list[str]:
     """List all XBRL footnote role names in the latest filing."""
@@ -177,7 +179,7 @@ def list_footnotes(
 def get_footnote(
     ticker: str,
     keyword: str,
-    identity: str,
+    identity: str = DEFAULT_IDENTITY,
     form: str = "10-K",
 ) -> pd.DataFrame:
     """Fetch a 10-K/10-Q footnote matching `keyword` (e.g. 'debt', 'revenue', 'leases') as a DataFrame."""
@@ -194,9 +196,9 @@ def get_footnote(
 
 if __name__ == "__main__":
     # Quick smoke test for AAPL
-    df_inc = get_financial_statements("AAPL", "research@example.com", statement="income")
+    df_inc = get_financial_statements("AAPL", statement="income")
     print("Income statement shape:", df_inc.shape)
-    df_ins = get_insider_trades("AAPL", "research@example.com", limit=3)
+    df_ins = get_insider_trades("AAPL", limit=3)
     print("Insider trades shape:", df_ins.shape)
-    df_debt = get_footnote("AAPL", "debt", "research@example.com")
+    df_debt = get_footnote("AAPL", "debt")
     print("Debt footnote shape:", df_debt.shape)
