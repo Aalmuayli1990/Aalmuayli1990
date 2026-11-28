@@ -486,6 +486,53 @@ def get_footnote(
     return matches[0].to_dataframe()
 
 
+def get_footnote_text(
+    ticker: str,
+    keyword: str,
+    identity: str = DEFAULT_IDENTITY,
+    form: str = "10-K",
+) -> str:
+    """Return the full, unabbreviated verbatim footnote text + tables as reported in the filing."""
+    df = get_footnote(ticker, keyword, identity=identity, form=form)
+    chunks: list[str] = []
+    for col in df.columns:
+        if any(ch.isdigit() for ch in str(col)):
+            for val in df[col].dropna():
+                text = str(val).strip()
+                if text and text not in chunks:
+                    chunks.append(text)
+    if not chunks:
+        return df.to_string(index=False)
+    return "\n\n".join(chunks)
+
+
+def export_footnote_markdown(
+    ticker: str,
+    keyword: str,
+    identity: str = DEFAULT_IDENTITY,
+    form: str = "10-K",
+    out_dir: str | Path | None = None,
+    use_drive: bool = True,
+    investment_root: str | Path | None = None,
+) -> Path:
+    """Export a full, unabbreviated footnote (narrative + tables) to a Markdown file."""
+    set_identity(identity)
+    filing = Company(ticker).get_filings(form=form).latest()
+    full_text = get_footnote_text(ticker, keyword, identity=identity, form=form)
+    target_dir = _resolve_output_dir(
+        ticker, out_dir, subfolder="notes", use_drive=use_drive, investment_root=investment_root
+    )
+    safe_kw = _validate_segment(keyword.replace(" ", "_"))
+    safe_form = form.replace("/", "-")
+    path = target_dir / f"{ticker.upper()}_{safe_kw}_{safe_form}_{filing.filing_date}.md"
+    md = (
+        f"# {ticker.upper()} — {keyword} ({form}, period {filing.period_of_report}, filed {filing.filing_date})\n\n"
+        f"```text\n{full_text}\n```\n"
+    )
+    path.write_text(md, encoding="utf-8")
+    return path
+
+
 def ingest_company_to_drive(
     ticker: str,
     identity: str = DEFAULT_IDENTITY,
