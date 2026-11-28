@@ -163,9 +163,40 @@ def search_sec_filings(
     return hits
 
 
+def list_footnotes(
+    ticker: str,
+    identity: str,
+    form: str = "10-K",
+) -> list[str]:
+    """List all XBRL footnote role names in the latest filing."""
+    set_identity(identity)
+    xbrl = Company(ticker).get_filings(form=form).latest().xbrl()
+    return [n.role_or_type for n in xbrl.statements.notes()]
+
+
+def get_footnote(
+    ticker: str,
+    keyword: str,
+    identity: str,
+    form: str = "10-K",
+) -> pd.DataFrame:
+    """Fetch a 10-K/10-Q footnote matching `keyword` (e.g. 'debt', 'revenue', 'leases') as a DataFrame."""
+    set_identity(identity)
+    xbrl = Company(ticker).get_filings(form=form).latest().xbrl()
+    matches = [
+        n for n in xbrl.statements.notes()
+        if keyword.lower() in (n.role_or_type or "").lower()
+    ]
+    if not matches:
+        raise ValueError(f"No footnote matching {keyword!r} found for {ticker}.")
+    return matches[0].to_dataframe()
+
+
 if __name__ == "__main__":
     # Quick smoke test for AAPL
     df_inc = get_financial_statements("AAPL", "research@example.com", statement="income")
     print("Income statement shape:", df_inc.shape)
     df_ins = get_insider_trades("AAPL", "research@example.com", limit=3)
     print("Insider trades shape:", df_ins.shape)
+    df_debt = get_footnote("AAPL", "debt", "research@example.com")
+    print("Debt footnote shape:", df_debt.shape)
